@@ -315,11 +315,46 @@ namespace Athena.ChainReaction
             var center = new Vector2((_width / 2f), (_height / 2f));
 
             var board = Instantiate(_boardPrefab, center, Quaternion.identity, _boardParent.transform).GetComponent<SpriteRenderer>();
-            board.size = new Vector2(_width - 0.1f, _height - 0.3f);
+            //board.size = new Vector2(_width - 0.1f, _height - 0.3f);
+            board.size = new Vector2(_width - 0.1f, _height - 0.1f);
             _bgSprite = board;
+            
             _camera.transform.position = new Vector3(center.x, center.y + 0.4f, -10f);
+
+            // --- Adjust camera size to fit grid ---
+            Camera cam = _camera.GetComponent<Camera>();
+
+            float screenRatio = (float)Screen.width / ((float)Screen.height - 400f);
+            float targetRatio = (float)_width / (float)_height;
+
+
+            if (screenRatio >= targetRatio)
+            {
+                // Screen is wider → fit height
+                cam.orthographicSize = _height / 2f + 0.5f;
+            }
+            else
+            {
+                // Screen is taller → fit width
+                float differenceInSize = (targetRatio / screenRatio);
+                cam.orthographicSize = (_height / 2f + 0.5f) * differenceInSize;
+            }
+
+            cam.orthographicSize = cam.orthographicSize + camPadding;
         }
 
+        [SerializeField] private float camPadding = 2f; // world units margin
+
+        private void FitCameraToGrid(Camera cam, int gridW, int gridH, float pad)
+        {
+            // effective aspect ratio considering reduced viewport
+            float viewportAspect = ((float)Screen.width * cam.rect.width) / ((float)Screen.height * cam.rect.height);
+
+            float sizeForHeight = gridH * 0.5f + pad;
+            float sizeForWidth = (gridW * 0.5f + pad) / viewportAspect;
+
+            cam.orthographicSize = Mathf.Max(sizeForHeight, sizeForWidth);
+        }
 
         //TurnSelect & UndoTurn
 
